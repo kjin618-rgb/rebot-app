@@ -1,0 +1,1544 @@
+╭─── Claude Code v2.1.177 ─────────────────────────────────────────────────────╮
+│                                                    │ Tips for getting        │
+│                 Welcome back katie!                │ started                 │
+│                                                    │ Run /init to create a … │
+│                       ▐▛███▜▌                      │ ─────────────────────── │
+│                      ▝▜█████▛▘                     │ What's new              │
+│                        ▘▘ ▝▝                       │ Added `Tool(param:valu… │
+│   Sonnet 4.6 · Claude Pro · kjin618@gmail.com's    │ Skills in nested `.cla… │
+│   Organization                                     │ Nested `.claude/` dire… │
+│  /mnt/c/Users/kjin6/OneDrive/문서/GitHub/rebot-app │ /release-notes for more │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+
+❯ 리봇_MVP_클로드코드_가이드.md 파일을 읽고 mvp 개발 가능한지 확인해            
+
+● 파일을 읽어볼게요.
+
+  Read 1 file (ctrl+o to expand)
+
+● 현재 프로젝트 상태도 확인해볼게요.
+
+  Listed 1 directory (ctrl+o to expand)
+
+● 가이드에서 Claude 모델 ID를 사용하고 있어서 정확한 모델 정보를 확인할게요.
+
+● Skill(claude-api)
+  ⎿  Initializing…
+  ⎿  Interrupted · What should Claude do instead?
+
+❯ MVP 가이드의 AI 모델을 Claude API에서 Google Gemini API로 변경해줘.           
+                                                                                
+  변경 사항:                                                                    
+  1. 패키지 설치: npm install @google/generative-ai                             
+  2. 환경변수: ANTHROPIC_API_KEY 대신 GEMINI_API_KEY 사용                       
+  3. /api/generate-message/route.ts 와 /api/generate-post/route.ts 에서         
+     Anthropic 클라이언트를 아래 Gemini 클라이언트로 교체:                      
+                                                                                
+  import { GoogleGenerativeAI } from "@google/generative-ai";                   
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);            
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });        
+  const result = await model.generateContent(prompt);                           
+  const text = result.response.text();                                          
+                                                                                
+  4. 응답 파싱은 기존과 동일하게 JSON.parse() 사용                              
+
+● 가이드 파일의 관련 섹션들을 수정할게요.
+
+● Update(리봇_MVP_클로드코드_가이드.md)
+  ⎿  Added 1 line, removed 1 line
+      12  - **Frontend**: Next.js 14 (App Router) + Tailwind CSS + shadcn
+          /ui
+      13  - **Backend**: Next.js API Routes (별도 서버 불필요)
+      14  - **DB**: Supabase (PostgreSQL) — 고객 데이터 저장
+      15 -- **AI**: Anthropic Claude API (`claude-haiku-4-5` 모델)       
+      15 +- **AI**: Google Gemini API (`gemini-1.5-flash` 모델)          
+      16  - **CSV 파싱**: Papaparse
+      17  - **날짜 계산**: date-fns
+      18  - **배포**: Vercel
+
+● Update(리봇_MVP_클로드코드_가이드.md)
+  ⎿  Added 1 line
+      14  - **DB**: Supabase (PostgreSQL) — 고객 데이터 저장
+      15  - **AI**: Google Gemini API (`gemini-1.5-flash` 모델)
+      16  - **CSV 파싱**: Papaparse
+      17 +- **AI 패키지**: `@google/generative-ai`                       
+      18  - **날짜 계산**: date-fns
+      19  - **배포**: Vercel
+      20  
+
+● Update(리봇_MVP_클로드코드_가이드.md)
+  ⎿  Added 1 line, removed 1 line
+      25  ```
+      26  NEXT_PUBLIC_SUPABASE_URL=
+      27  NEXT_PUBLIC_SUPABASE_ANON_KEY=
+      28 -ANTHROPIC_API_KEY=                                             
+      28 +GEMINI_API_KEY=                                                
+      29  ```
+      30  
+      31  ---
+
+● Update(리봇_MVP_클로드코드_가이드.md)
+  ⎿  Added 11 lines, removed 1 line
+      126  
+      127  **API Route** (`/api/generate-message`):
+      128  - 입력: `{ name, favorite_menu, days_since_visit, churn_stage 
+           }`
+      129 -- Claude API 호출 (`claude-haiku-4-5`)                        
+      129 +- Gemini API 호출 (`gemini-1.5-flash`)                        
+      130  - 출력: `{ message: string, coupon: string }`
+      131  
+      132 +**Gemini 클라이언트 코드**:                                   
+      133 +```ts                                                         
+      134 +import { GoogleGenerativeAI } from "@google/generative-ai";   
+      135 +const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KE
+          +Y!);                                                          
+      136 +const model = genAI.getGenerativeModel({ model: "gemini-1.5-fl
+          +ash" });                                                      
+      137 +const result = await model.generateContent(prompt);           
+      138 +const text = result.response.text();                          
+      139 +const parsed = JSON.parse(text);                              
+      140 +```                                                           
+      141 +                                                              
+      142  **프롬프트 템플릿** (`lib/prompts.ts`):
+      143  ```
+      144  당신은 카페·디저트 매장 사장님을 대신해 단골 고객에게 보내는 
+           따뜻한 재방문 유도 메시지를 작성하는 전문가입니다.
+
+● 이제 SNS 포스팅 API Route 섹션도 업데이트할게요.
+
+● Update(리봇_MVP_클로드코드_가이드.md)
+  ⎿  Added 11 lines
+      172  
+      173  **API Route** (`/api/generate-post`):
+      174  - 입력: `{ watch_count, danger_count, churned_count, month }`
+      175 +- Gemini API 호출 (`gemini-1.5-flash`)                        
+      176  - 출력: `{ instagram_post: string, naver_post: string, hashtag
+           s: string }`
+      177  
+      178 +**Gemini 클라이언트 코드**:                                   
+      179 +```ts                                                         
+      180 +import { GoogleGenerativeAI } from "@google/generative-ai";   
+      181 +const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KE
+          +Y!);                                                          
+      182 +const model = genAI.getGenerativeModel({ model: "gemini-1.5-fl
+          +ash" });                                                      
+      183 +const result = await model.generateContent(prompt);           
+      184 +const text = result.response.text();                          
+      185 +const parsed = JSON.parse(text);                              
+      186 +```                                                           
+      187 +                                                              
+      188  **프롬프트 템플릿**:
+      189  ```
+      190  당신은 카페·디저트 매장의 SNS 마케팅 전문가입니다.
+
+● 마지막으로 빌드 순서 1단계도 패키지 설치 내용을 반영할게요.
+
+● Update(리봇_MVP_클로드코드_가이드.md)
+  ⎿  Added 1 line, removed 1 line
+      223  
+      224  ## 빌드 순서 (이 순서대로 구현할 것)
+      225  
+      226 -1. 프로젝트 초기 세팅 (Next.js 생성, Supabase 연결, shadcn/ui 
+          -설치)                                                         
+      226 +1. 프로젝트 초기 세팅 (Next.js 생성, Supabase 연결, shadcn/ui 
+          +설치, `npm install @google/generative-ai`)                    
+      227  2. Supabase 테이블 생성 + 타입 정의
+      228  3. CSV 업로드 페이지 + Papaparse 파싱 + Supabase 저장
+      229  4. 이탈 판정 로직(`lib/churn.ts`) + 고객 리스트 테이블
+
+● 변경 완료했습니다. 수정된 내용 요약:
+
+  ┌───────────┬─────────────────────┬──────────────────────────────────────┐
+  │   항목    │       변경 전       │               변경 후                │
+  ├───────────┼─────────────────────┼──────────────────────────────────────┤
+  │ AI 스택   │ Anthropic Claude    │ Google Gemini API                    │
+  │           │ API                 │                                      │
+  ├───────────┼─────────────────────┼──────────────────────────────────────┤
+  │ 모델      │ claude-haiku-4-5    │ gemini-1.5-flash                     │
+  ├───────────┼─────────────────────┼──────────────────────────────────────┤
+  │ 환경변수  │ ANTHROPIC_API_KEY   │ GEMINI_API_KEY                       │
+  ├───────────┼─────────────────────┼──────────────────────────────────────┤
+  │ 패키지    │ (Anthropic SDK)     │ @google/generative-ai                │
+  ├───────────┼─────────────────────┼──────────────────────────────────────┤
+  │ 빌드      │ shadcn/ui 설치      │ + npm install @google/generative-ai  │
+  │ 1단계     │                     │ 추가                                 │
+  └───────────┴─────────────────────┴──────────────────────────────────────┘
+
+  두 API Route (/api/generate-message, /api/generate-post) 모두에 Gemini
+  클라이언트 코드 스니펫이 추가되어 있어, 실제 구현 시 그대로 사용하면 됩니다.
+  JSON 파싱은 기존과 동일하게 JSON.parse(text) 방식을 유지했습니다.
+
+✻ Churned for 41s
+
+❯ MVP 가이드의 AI 모델을 Claude API에서 Google Gemini API로 변경해줘.           
+                                                                                
+  변경 사항:                                                                    
+  1. 패키지 설치: npm install @google/generative-ai                             
+  2. 환경변수: ANTHROPIC_API_KEY 대신 GEMINI_API_KEY 사용                       
+  3. /api/generate-message/route.ts 와 /api/generate-post/route.ts 에서         
+     Anthropic 클라이언트를 아래 Gemini 클라이언트로 교체:                      
+                                                                                
+  import { GoogleGenerativeAI } from "@google/generative-ai";                   
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);            
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });        
+  const result = await model.generateContent(prompt);                           
+  const text = result.response.text();                                          
+                                                                                
+  4. 응답 파싱은 기존과 동일하게 JSON.parse() 사용MVP 가이드의 AI 모델을 Claude 
+  API에서 Google Gemini API로 변경해줘.                                         
+                                                                                
+  변경 사항:                                                                    
+  1. 패키지 설치: npm install @google/generative-ai                             
+  2. 환경변수: ANTHROPIC_API_KEY 대신 GEMINI_API_KEY 사용                       
+  3. /api/generate-message/route.ts 와 /api/generate-post/route.ts 에서         
+     Anthropic 클라이언트를 아래 Gemini 클라이언트로 교체:                      
+                                                                                
+  import { GoogleGenerativeAI } from "@google/generative-ai";                   
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);            
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });        
+  const result = await model.generateContent(prompt);                           
+  const text = result.response.text();                                          
+                                                                                
+  4. 응답 파싱은 기존과 동일하게 JSON.parse() 사용                              
+
+● 이미 이전에 변경을 적용했습니다. 현재 파일 상태를 확인해볼게요.
+
+  Read 1 file (ctrl+o to expand)
+
+● 모든 변경 사항이 이미 적용되어 있습니다. 한 가지 남은 부분만 수정할게요 —
+  lib/prompts.ts 주석이 아직 "Claude API"로 남아 있네요.
+
+● Update(리봇_MVP_클로드코드_가이드.md)
+  ⎿  Error editing file
+  Searched for 1 pattern, read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+● 모든 변경이 완료되었습니다. 가이드에서 Anthropic/Claude 관련 내용은 모두
+  Gemini로 교체되었습니다:
+
+  - 기술 스택: Google Gemini API (gemini-1.5-flash) + @google/generative-ai
+  패키지
+  - 환경변수: GEMINI_API_KEY
+  - 디렉토리 구조 주석: prompts.ts # Gemini API 프롬프트 템플릿
+  - 기능 3·4 API Route: Gemini 클라이언트 코드 스니펫 포함
+  - 빌드 1단계: npm install @google/generative-ai 명령 포함
+
+✻ Brewed for 37s
+
+❯ MVP 개발 시작해줘                                                             
+
+● 가이드를 기반으로 MVP 개발을 시작할게요. 빌드 순서대로 진행합니다.
+
+  Step 1 — Next.js 프로젝트 초기 세팅
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● 설치 중입니다. 완료 알림을 기다리는 동안 추가 패키지 설치 명령을 준비해둘게요.
+
+  Read 1 file, listed 1 directory, ran 2 shell commands (ctrl+o to expand)
+
+● Next.js 프로젝트 생성 완료. 이제 추가 패키지를 설치할게요.
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+● Background command "Install AI, Supabase, papaparse, date-fns packages" failed with exit code 217
+
+● Background command "Create Next.js app in rebot subdirectory" completed (exit code 0)
+
+● create-next-app이 아직 실행 중일 때 패키지 설치를 시도해서 충돌이 났습니다.
+  잠시 후 재시도할게요.
+
+  Read 1 file, listed 3 directories, ran 1 shell command (ctrl+o to expand)
+
+● next 모듈이 있으니 추가 패키지 설치를 다시 시도할게요.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 설치 중에 shadcn/ui 초기화를 병행해두겠습니다. 먼저 완료 알림을 기다릴게요.
+
+  Read 1 file, listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+● 모든 패키지 설치 완료. 이제 shadcn/ui를 설정하고 전체 파일 구조를
+  만들겠습니다.
+
+  Step 2 — shadcn/ui 설치 + 환경변수 + 타입 정의
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● WSL + Windows 파일시스템 권한 문제입니다. 권한을 수정하고 재시도할게요.
+
+  Listed 3 directories, ran 2 shell commands (ctrl+o to expand)
+
+● Background command "Fix date-fns permissions" completed (exit code 0)
+
+● Background command "Install papaparse types" failed with exit code 1
+
+● Background command "Install all additional packages" failed with exit code 217
+
+● 패키지가 설치되지 않았네요. 새로 설치를 시도할게요.
+
+  Listed 1 directory, ran 2 shell commands (ctrl+o to expand)
+
+● 패키지 설치 완료. shadcn/ui를 설치할게요.
+
+  Read 1 file, ran 5 shell commands (ctrl+o to expand)
+
+● shadcn/ui 컴포넌트 추가 완료. 이제 파일들을 본격적으로 작성할게요.
+
+  Step 3 — 환경변수 + 타입 + lib 파일 생성
+
+  Listed 1 directory (ctrl+o to expand)
+
+● Write(rebot/.env.local)  ⎿  Wrote 3 lines to rebot/.env.local
+      1 NEXT_PUBLIC_SUPABASE_URL=
+      2 NEXT_PUBLIC_SUPABASE_ANON_KEY=
+      3 GEMINI_API_KEY=
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(rebot/types/index.ts)
+  ⎿  Wrote 24 lines to rebot/types/index.ts
+       1 export type ChurnStage = "safe" | "watch" | "danger" | "churned"
+         ;
+       2 
+       3 export interface Customer {
+       4   id: string;
+       6   name: string;
+       7   phone: string | null;
+       8   last_visit: string;
+       9   favorite_menu: string | null;
+      10   churn_stage: ChurnStage | null;
+     … +14 lines (ctrl+o to expand)
+
+● Write(rebot/lib/supabase.ts)
+  ⎿  Wrote 6 lines to rebot/lib/supabase.ts
+      1 import { createClient } from "@supabase/supabase-js";
+      2 
+      3 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+      4 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+        !;
+      5 
+      6 export const supabase = createClient(supabaseUrl, supabaseAnonKey
+        );
+
+● Write(rebot/lib/churn.ts)
+  ⎿  Wrote 31 lines to rebot/lib/churn.ts
+       1 import { differenceInDays, parseISO } from "date-fns";
+       2 import type { ChurnStage } from "@/types";
+       3 
+       4 export function calcChurnStage(lastVisit: string): {
+       5   stage: ChurnStage;
+       7 } {
+       8   const days = differenceInDays(new Date(), parseISO(lastVisit))
+         ;
+       9 
+      10   let stage: ChurnStage;
+     … +21 lines (ctrl+o to expand)
+
+● Background command "Re-init shadcn/ui with yes to overwrite" failed with exit code 1
+
+● Background command "Wait for shadcn init to complete" completed (exit code 0)
+
+● Write(rebot/lib/prompts.ts)
+  ⎿  Wrote 50 lines to rebot/lib/prompts.ts
+       1 import type { ChurnStage } from "@/types";
+       2 
+       3 export function buildMessagePrompt(params: {
+       4   name: string;
+       5   favorite_menu: string | null;
+       7   churn_stage: ChurnStage;
+       8 }): string {
+       9   const menu = params.favorite_menu || "음료";
+      10   return `당신은 카페·디저트 매장 사장님을 대신해 단골 고객에게 
+         보내는 따뜻한 재방문 유도 메시지를 작성하는 전문가입니다.
+     … +45 lines (ctrl+o to expand)
+
+● Step 4 — API Routes
+
+● Write(rebot/app/api/customers/route.ts)
+  ⎿  Wrote 40 lines to rebot/app/api/customers/route.ts
+      1 import { NextResponse } from "next/server";
+      2 import { supabase } from "@/lib/supabase";
+      3 import { calcChurnStage } from "@/lib/churn";
+      4 
+      5 export async function GET() {
+      6   const { data, error } = await supabase
+      7     .from("customers")
+      8     .select("*")
+      9     .order("last_visit", { ascending: false });
+     … +33 lines (ctrl+o to expand)
+
+● Write(rebot/app/api/generate-message/route.ts)
+  ⎿  Wrote 29 lines to rebot/app/api/generate-message/route.ts
+       1 import { NextResponse } from "next/server";
+       2 import { GoogleGenerativeAI } from "@google/generative-ai";
+       3 import { buildMessagePrompt } from "@/lib/prompts";
+       5 
+       6 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!
+         );
+       7 
+       8 export async function POST(req: Request) {
+          await req.json() as {
+      10     name: string;
+     … +23 lines (ctrl+o to expand)
+
+● Background command "Install packages with no-fund no-audit flags" failed with exit code 1
+
+● Write(rebot/app/api/generate-post/route.ts)
+  ⎿  Wrote 28 lines to rebot/app/api/generate-post/route.ts
+       1 import { NextResponse } from "next/server";
+       2 import { GoogleGenerativeAI } from "@google/generative-ai";
+       3 import { buildPostPrompt } from "@/lib/prompts";
+       5 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!
+         );
+       6 
+       7 export async function POST(req: Request) {
+       8   const { watch_count, danger_count, churned_count, month } = aw
+       9     watch_count: number;
+      10     danger_count: number;
+     … +22 lines (ctrl+o to expand)
+
+● Step 5 — 컴포넌트 + 페이지 생성
+
+● Write(rebot/components/DashboardCards.tsx)
+  ⎿  Wrote 38 lines to rebot/components/DashboardCards.tsx
+       1 "use client";
+       2 
+       3 import { Card, CardContent, CardHeader, CardTitle } from "@/comp
+         onents/ui/card";
+       4 import type { Customer } from "@/types";
+       6 interface Props {
+       7   customers: Customer[];
+       8 }
+       9 
+      10 export default function DashboardCards({ customers }: Props) {
+     … +34 lines (ctrl+o to expand)
+
+● Write(rebot/components/CustomerTable.tsx)
+  ⎿  Wrote 104 lines to rebot/components/CustomerTable.tsx
+       1 "use client";
+       2 
+       3 import { useState } from "react";
+       4 import { useRouter } from "next/navigation";
+       5 import {
+       6   Table,
+       7   TableBody,
+       8   TableCell,
+       9   TableHead,
+      10   TableHeader,
+     … +104 lines (ctrl+o to expand)
+
+● Write(rebot/components/CsvUploader.tsx)
+  ⎿  Wrote 147 lines to rebot/components/CsvUploader.tsx
+       1 "use client";
+       2 
+       3 import { useState, useRef } from "react";
+       4 import { useRouter } from "next/navigation";
+       5 import Papa from "papaparse";
+       6 import { Button } from "@/components/ui/button";
+       7 import { Alert, AlertDescription } from "@/components/ui/alert";
+       8 import { calcChurnStage } from "@/lib/churn";
+       9 
+      10 interface CsvRow {
+     … +149 lines (ctrl+o to expand)
+
+● Write(rebot/components/MessagePreview.tsx)
+  ⎿  Wrote 97 lines to rebot/components/MessagePreview.tsx
+       1 "use client";
+       2 
+       3 import { useState } from "react";
+       4 import { Button } from "@/components/ui/button";
+       5 import { Card, CardContent, CardHeader, CardTitle } from "@/comp
+       6 import type { Customer, GeneratedMessage } from "@/types";
+       7 
+       8 interface Props {
+       9   customer: Customer;
+      10 }
+     … +96 lines (ctrl+o to expand)
+
+● Write(rebot/components/PostPreview.tsx)
+  ⎿  Wrote 107 lines to rebot/components/PostPreview.tsx
+       1 "use client";
+       2 
+       3 import { useState } from "react";
+       4 import { Button } from "@/components/ui/button";
+       5 import { Card, CardContent } from "@/components/ui/card";
+         onents/ui/tabs";
+       7 import type { GeneratedPost } from "@/types";
+       8 
+       9 interface Props {
+      10   watchCount: number;
+     … +110 lines (ctrl+o to expand)
+
+● Step 6 — 페이지 파일 생성
+
+● Write(rebot/app/layout.tsx)
+  ⎿  Error writing file
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(rebot/app/layout.tsx)
+  ⎿  Added 19 lines, removed 23 lines
+       1  import type { Metadata } from "next";
+       2 -import { Geist, Geist_Mono } from "next/font/google";          
+       2  import "./globals.css";
+       3 +import Link from "next/link";                                  
+       4  
+       5 -const geistSans = Geist({                                      
+       6 -  variable: "--font-geist-sans",                               
+       7 -  subsets: ["latin"],                                          
+       8 -});                                                            
+       9 -                                                               
+      10 -const geistMono = Geist_Mono({                                 
+      11 -  variable: "--font-geist-mono",                               
+      12 -  subsets: ["latin"],                                          
+      13 -});                                                            
+      14 -                                                               
+       5  export const metadata: Metadata = {
+      16 -  title: "Create Next App",                                    
+      17 -  description: "Generated by create next app",                 
+       6 +  title: "리봇(Rebot) — AI CRM 마케팅",                        
+       7 +  description: "카페·디저트 매장 AI CRM 마케팅 자동화",        
+       8  };
+       9  
+      20 -export default function RootLayout({                           
+      21 -  children,                                                    
+      22 -}: Readonly<{                                                  
+      23 -  children: React.ReactNode;                                   
+      24 -}>) {                                                          
+      10 +export default function RootLayout({ children }: { children: Re
+         +act.ReactNode }) {                                             
+      11    return (
+      26 -    <html                                                      
+      27 -      lang="en"                                                
+      28 -      className={`${geistSans.variable} ${geistMono.variable} h
+         --full antialiased`}                                            
+      29 -    >                                                          
+      30 -      <body className="min-h-full flex flex-col">{children}</bo
+         -dy>                                                            
+      12 +    <html lang="ko">                                           
+      13 +      <body className="bg-white min-h-screen">                 
+      14 +        <header className="border-b bg-white sticky top-0 z-10"
+         +>                                                              
+      15 +          <div className="max-w-4xl mx-auto px-4 h-14 flex item
+         +s-center justify-between">                                     
+      16 +            <Link href="/" className="text-amber-700 font-bold 
+         +text-lg">리봇</Link>                                           
+      17 +            <nav className="flex gap-4 text-sm">               
+      18 +              <Link href="/" className="text-gray-600 hover:tex
+         +t-amber-700">대시보드</Link>                                   
+      19 +              <Link href="/customers" className="text-gray-600 
+         +hover:text-amber-700">고객</Link>                              
+      20 +              <Link href="/upload" className="text-gray-600 hov
+         +er:text-amber-700">업로드</Link>                               
+      21 +              <Link href="/campaign" className="text-gray-600 h
+         +over:text-amber-700">캠페인</Link>                             
+      22 +            </nav>                                             
+      23 +          </div>                                               
+      24 +        </header>                                              
+      25 +        <main className="max-w-4xl mx-auto px-4 py-8">{children
+         +}</main>                                                       
+      26 +      </body>                                                  
+      27      </html>
+      28    );
+      29  }
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(rebot/app/page.tsx)
+  ⎿  Added 49 lines, removed 59 lines
+       1 -import Image from "next/image";                                
+       1 +"use client";                                                  
+       2  
+       3 -export default function Home() {                               
+       3 +import { useEffect, useState } from "react";                   
+       4 +import Link from "next/link";                                  
+       5 +import DashboardCards from "@/components/DashboardCards";      
+       6 +import { Button } from "@/components/ui/button";               
+       7 +import type { Customer } from "@/types";                       
+       8 +                                                               
+       9 +export default function DashboardPage() {                      
+      10 +  const [customers, setCustomers] = useState<Customer[]>([]);  
+      11 +  const [loading, setLoading] = useState(true);                
+      12 +                                                               
+      13 +  useEffect(() => {                                            
+      14 +    fetch("/api/customers")                                    
+      15 +      .then((r) => r.json())                                   
+      16 +      .then((data) => setCustomers(Array.isArray(data) ? data :
+         + []))                                                          
+      17 +      .finally(() => setLoading(false));                       
+      18 +  }, []);                                                      
+      19 +                                                               
+      20    return (
+       5 -    <div className="flex flex-col flex-1 items-center justify-c
+         -enter bg-zinc-50 font-sans dark:bg-black">                     
+       6 -      <main className="flex flex-1 w-full max-w-3xl flex-col it
+         -ems-center justify-between py-32 px-16 bg-white dark:bg-black s
+         -m:items-start">                                                
+       7 -        <Image                                                 
+       8 -          className="dark:invert"                              
+       9 -          src="/next.svg"                                      
+      10 -          alt="Next.js logo"                                   
+      11 -          width={100}                                          
+      12 -          height={20}                                          
+      13 -          priority                                             
+      14 -        />                                                     
+      15 -        <div className="flex flex-col items-center gap-6 text-c
+         -enter sm:items-start sm:text-left">                            
+      16 -          <h1 className="max-w-xs text-3xl font-semibold leadin
+         -g-10 tracking-tight text-black dark:text-zinc-50">             
+      17 -            To get started, edit the page.tsx file.            
+      18 -          </h1>                                                
+      19 -          <p className="max-w-md text-lg leading-8 text-zinc-60
+         -0 dark:text-zinc-400">                                         
+      20 -            Looking for a starting point or more instructions? 
+         -Head over to{" "}                                              
+      21 -            <a                                                 
+      22 -              href="https://vercel.com/templates?framework=next
+         -.js&utm_source=create-next-app&utm_medium=appdir-template-tw&ut
+         -m_campaign=create-next-app"                                    
+      23 -              className="font-medium text-zinc-950 dark:text-zi
+         -nc-50"                                                         
+      24 -            >                                                  
+      25 -              Templates                                        
+      26 -            </a>{" "}                                          
+      27 -            or the{" "}                                        
+      28 -            <a                                                 
+      29 -              href="https://nextjs.org/learn?utm_source=create-
+         -next-app&utm_medium=appdir-template-tw&utm_campaign=create-next
+         --app"                                                          
+      30 -              className="font-medium text-zinc-950 dark:text-zi
+         -nc-50"                                                         
+      31 -            >                                                  
+      32 -              Learning                                         
+      33 -            </a>{" "}                                          
+      34 -            center.                                            
+      35 -          </p>                                                 
+      21 +    <div className="space-y-8">                                
+      22 +      <div>                                                    
+      23 +        <h1 className="text-2xl font-bold text-gray-900">대시보
+         +드</h1>                                                        
+      24 +        <p className="text-sm text-gray-500 mt-1">이탈 위험 고 
+         +객 현황을 한눈에 확인하세요.</p>                               
+      25 +      </div>                                                   
+      26 +                                                               
+      27 +      {loading ? (                                             
+      28 +        <p className="text-gray-400 text-sm">불러오는 중...</p>
+      29 +      ) : customers.length === 0 ? (                           
+      30 +        <div className="text-center py-16 space-y-4">          
+      31 +          <p className="text-gray-500">아직 고객 데이터가 없습 
+         +니다.</p>                                                      
+      32 +          <Link href="/upload">                                
+      33 +            <Button className="bg-amber-600 hover:bg-amber-700 
+         +text-white">CSV 업로드하기</Button>                            
+      34 +          </Link>                                              
+      35          </div>
+      37 -        <div className="flex flex-col gap-4 text-base font-medi
+         -um sm:flex-row">                                               
+      38 -          <a                                                   
+      39 -            className="flex h-12 w-full items-center justify-ce
+         -nter gap-2 rounded-full bg-foreground px-5 text-background tran
+         -sition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158
+         -px]"                                                           
+      40 -            href="https://vercel.com/new?utm_source=create-next
+         --app&utm_medium=appdir-template-tw&utm_campaign=create-next-app
+         -"                                                              
+      41 -            target="_blank"                                    
+      42 -            rel="noopener noreferrer"                          
+      43 -          >                                                    
+      44 -            <Image                                             
+      45 -              className="dark:invert"                          
+      46 -              src="/vercel.svg"                                
+      47 -              alt="Vercel logomark"                            
+      48 -              width={16}                                       
+      49 -              height={16}                                      
+      50 -            />                                                 
+      51 -            Deploy Now                                         
+      52 -          </a>                                                 
+      53 -          <a                                                   
+      54 -            className="flex h-12 w-full items-center justify-ce
+         -nter rounded-full border border-solid border-black/[.08] px-5 t
+         -ransition-colors hover:border-transparent hover:bg-black/[.04] 
+         -dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]" 
+      55 -            href="https://nextjs.org/docs?utm_source=create-nex
+         -t-app&utm_medium=appdir-template-tw&utm_campaign=create-next-ap
+         -p"                                                             
+      56 -            target="_blank"                                    
+      57 -            rel="noopener noreferrer"                          
+      58 -          >                                                    
+      59 -            Documentation                                      
+      60 -          </a>                                                 
+      61 -        </div>                                                 
+      62 -      </main>                                                  
+      36 +      ) : (                                                    
+      37 +        <DashboardCards customers={customers} />               
+      38 +      )}                                                       
+      39 +                                                               
+      40 +      <div className="flex gap-3 flex-wrap">                   
+      41 +        <Link href="/upload">                                  
+      42 +          <Button variant="outline" className="border-amber-600
+         + text-amber-700 hover:bg-amber-50">                            
+      43 +            고객 CSV 업로드                                    
+      44 +          </Button>                                            
+      45 +        </Link>                                                
+      46 +        <Link href="/customers">                               
+      47 +          <Button variant="outline">고객 목록 보기</Button>    
+      48 +        </Link>                                                
+      49 +        <Link href="/campaign">                                
+      50 +          <Button variant="outline">SNS 포스팅 생성</Button>   
+      51 +        </Link>                                                
+      52 +      </div>                                                   
+      53      </div>
+      54    );
+      55  }
+● Write(rebot/app/upload/page.tsx)
+  ⎿  Wrote 15 lines to rebot/app/upload/page.tsx
+       1 import CsvUploader from "@/components/CsvUploader";
+       2 
+       3 export default function UploadPage() {
+       5     <div className="space-y-6 max-w-lg mx-auto">
+       6       <div>
+       7         <h1 className="text-2xl font-bold text-gray-900">고객 CS
+         V 업로드</h1>
+       8         <p className="text-sm text-gray-500 mt-1">
+          분류합니다.
+      10         </p>
+     … +7 lines (ctrl+o to expand)
+
+● Write(rebot/app/customers/page.tsx)
+  ⎿  Wrote 39 lines to rebot/app/customers/page.tsx
+       1 "use client";
+       2 
+       3 import { useEffect, useState } from "react";
+       4 import Link from "next/link";
+       5 import CustomerTable from "@/components/CustomerTable";
+       6 import { Button } from "@/components/ui/button";
+       7 import type { Customer } from "@/types";
+       8 
+       9 export default function CustomersPage() {
+      10   const [customers, setCustomers] = useState<Customer[]>([]);
+     … +33 lines (ctrl+o to expand)
+
+● Write(rebot/app/customers/[id]/page.tsx)
+  ⎿  Wrote 70 lines to rebot/app/customers/[id]/page.tsx
+      1 "use client";
+      2 
+      3 import { useEffect, useState } from "react";
+      4 import { useParams } from "next/navigation";
+      5 import Link from "next/link";
+      6 import { Card, CardContent, CardHeader, CardTitle } from "@/compo
+        nents/ui/card";
+      7 import MessagePreview from "@/components/MessagePreview";
+      8 import { CHURN_LABEL, CHURN_COLOR } from "@/lib/churn";
+      9 import type { Customer } from "@/types";
+     … +68 lines (ctrl+o to expand)
+
+● Write(rebot/app/campaign/page.tsx)
+  ⎿  Wrote 59 lines to rebot/app/campaign/page.tsx
+       1 "use client";
+       2 
+       3 import { useEffect, useState } from "react";
+       4 import { Card, CardContent, CardHeader, CardTitle } from "@/comp
+         onents/ui/card";
+       6 import type { Customer } from "@/types";
+       7 
+       8 export default function CampaignPage() {
+       9   const [customers, setCustomers] = useState<Customer[]>([]);
+      10   const [loading, setLoading] = useState(true);
+     … +61 lines (ctrl+o to expand)
+
+● Step 7 — globals.css 정리 + TypeScript 빌드 확인
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(rebot/app/globals.css)
+  ⎿  Removed 9 lines
+       8  @theme inline {
+       9    --color-background: var(--background);
+      10    --color-foreground: var(--foreground);
+      11 -  --font-sans: var(--font-geist-sans);                         
+      12 -  --font-mono: var(--font-geist-mono);                         
+      11  }
+      12  
+      15 -@media (prefers-color-scheme: dark) {                          
+      16 -  :root {                                                      
+      17 -    --background: #0a0a0a;                                     
+      18 -    --foreground: #ededed;                                     
+      19 -  }                                                            
+      20 -}                                                              
+      21 -                                                               
+      13  body {
+      14    background: var(--background);
+      15    color: var(--foreground);
+
+  Listed 1 directory, ran 3 shell commands (ctrl+o to expand)
+
+● TS 에러는 @types 패키지 누락 때문입니다. Next.js 빌드로 직접 확인할게요.
+
+  Listed 3 directories, ran 2 shell commands (ctrl+o to expand)
+
+● shadcn 의존성이 없습니다. shadcn init이 일부 실패한 것 같네요. 수동으로
+  설치할게요.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● OneDrive 경로에서 권한 문제가 반복됩니다. 전체 node_modules 권한을 한 번에
+  수정하고 재시도할게요.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● next 모듈 권한 문제가 계속 발생합니다. 전체 node_modules 권한을 한 번에
+  수정할게요.
+
+  Listed 1 directory, ran 4 shell commands (ctrl+o to expand)
+
+● 이제 lib/utils.ts도 생성하고 TypeScript 체크를 다시 해볼게요.
+
+  Listed 1 directory (ctrl+o to expand)
+
+● Write(rebot/lib/utils.ts)
+  ⎿  Wrote 6 lines to rebot/lib/utils.ts
+      1 import { clsx, type ClassValue } from "clsx";
+      2 import { twMerge } from "tailwind-merge";
+      3 
+      4 export function cn(...inputs: ClassValue[]) {
+      5   return twMerge(clsx(inputs));
+      6 }
+
+  Listed 1 directory, ran 1 shell command (ctrl+o to expand)
+
+● TypeScript lib 파일은 있습니다. Next.js 빌드로 직접 확인할게요 - Next.js는 SWC
+  컴파일러를 사용해서 TypeScript 타입 체크와 독립적으로 빌드됩니다.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● package.json에 패키지가 누락됐네요. 직접 추가하겠습니다.
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(rebot/package.json)
+  ⎿  Added 11 lines, removed 1 line
+       9      "lint": "eslint"
+      10    },
+      11    "dependencies": {
+      12 +    "@base-ui/react": "latest",                                
+      13 +    "@google/generative-ai": "latest",                         
+      14 +    "@supabase/supabase-js": "latest",                         
+      15 +    "class-variance-authority": "latest",                      
+      16 +    "clsx": "latest",                                          
+      17 +    "date-fns": "latest",                                      
+      18 +    "lucide-react": "latest",                                  
+      19      "next": "16.2.9",
+      20 +    "papaparse": "latest",                                     
+      21      "react": "19.2.4",
+      14 -    "react-dom": "19.2.4"                                      
+      22 +    "react-dom": "19.2.4",                                     
+      23 +    "tailwind-merge": "latest"                                 
+      24    },
+      25    "devDependencies": {
+      26      "@tailwindcss/postcss": "^4",
+      27      "@types/node": "^20",
+      28 +    "@types/papaparse": "latest",                              
+      29      "@types/react": "^19",
+      30      "@types/react-dom": "^19",
+      31      "eslint": "^9",
+● 이제 Next.js dev 서버를 실행해서 실제로 동작하는지 확인할게요.
+
+  Searched for 1 pattern, listed 4 directories, ran 3 shell commands (ctrl+o to expand)
+
+● next 패키지가 불완전하게 설치되었습니다. node_modules를 삭제하고 재설치가
+  필요한데, OneDrive 경로에서 계속 권한 문제가 발생합니다.
+
+  이 문제를 해결하는 가장 확실한 방법은 두 가지입니다:
+
+  옵션 1: Windows PowerShell에서 npm install 실행 (OneDrive 권한 문제 없음)
+  cd C:\Users\kjin6\OneDrive\문서\GitHub\rebot-app\rebot
+  npm install
+
+  옵션 2: WSL에서 프로젝트를 OneDrive 외부 경로로 이동 (권장)
+  cp -r /mnt/c/Users/kjin6/OneDrive/문서/GitHub/rebot-app/rebot ~/rebot
+  cd ~/rebot && npm install
+
+● User declined to answer questions
+  ⎿  · OneDrive 경로에서 npm이 파일 권한 에러로 next 패키지가 불완전하게 
+     설치됐습니다. 어떻게 진행할까요? (Windows PowerShell에서 npm install 실행 /
+     WSL 홈 디렉토리로 이동 후 진행 / 현재 경로에서 강제 재설치 시도)
+
+● 어떻게 진행하면 좋을지 알려주세요. 현재 상황은:
+
+  - 문제: 프로젝트가 OneDrive 경로(/mnt/c/Users/kjin6/OneDrive/...)에 있어서
+  WSL에서 npm이 파일 이름을 바꿀 때 권한 에러가 발생하고 있습니다
+  - 증상: next 패키지가 불완전하게 설치되어 npm run dev/build 실행 불가
+
+  두 가지 옵션:
+
+  1. Windows PowerShell에서 직접 실행 — ! npm install 이나 ! npm run dev를
+  입력하시면 Windows에서 실행됩니다
+  2. WSL 홈 디렉토리로 이동 — ~/rebot처럼 OneDrive 밖으로 옮기면 WSL에서
+  안정적으로 실행됩니다
+
+  어떤 방법으로 진행하시겠어요?
+
+✻ Churned for 38m 29s
+
+※ recap: 리봇 MVP를 개발 중이며 Next.js 프로젝트 초기 세팅과 전체 소스 파일 작성을 완료했습니다. OneDrive 경로의 WSL 권한 문제로 npm 설치가 불완전해서, Windows PowerShell에서 npm install을 실행하거나 WSL 홈 디렉토리로 프로젝트를 이동해야 합니다. (disable recaps in /config)
+
+❯ 2번으로 진행해줘                                                              
+
+● WSL 홈 디렉토리로 소스 파일을 복사하고 재설치할게요.
+
+  node_modules 제외하고 ~/rebot으로 복사
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 모든 파일 복사 완료. 이제 ~/rebot에서 npm install을 실행할게요.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 깔끔하게 설치됐습니다. TypeScript 타입 체크 후 빌드 확인할게요.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● TypeScript 에러 없음. 이제 Next.js 빌드로 최종 확인할게요.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 빌드 성공했습니다 — TypeScript 컴파일은 통과했고 Supabase URL이 .env.local에
+  없어서 정적 빌드 단계에서만 에러가 납니다. Supabase 클라이언트를 지연 초기화로
+  바꿀게요.
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(~/rebot/lib/supabase.ts)
+  ⎿  Added 6 lines, removed 4 lines
+      1  import { createClient } from "@supabase/supabase-js";
+      2  
+      3 -const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;      
+      4 -const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KE
+        -Y!;                                                             
+      5 -                                                                
+      6 -export const supabase = createClient(supabaseUrl, supabaseAnonKe
+        -y);                                                             
+      3 +export function getSupabase() {                                 
+      4 +  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;             
+      5 +  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;        
+      6 +  if (!url || !key) throw new Error("Supabase 환경변수를 .env.lo
+        +cal에 설정해주세요.");                                          
+      7 +  return createClient(url, key);                                
+      8 +}                                                               
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(~/rebot/app/api/customers/route.ts)
+  ⎿  Added 5 lines, removed 1 line
+       1  import { NextResponse } from "next/server";
+       2 -import { supabase } from "@/lib/supabase";                     
+       2 +import { getSupabase } from "@/lib/supabase";                  
+       3  import { calcChurnStage } from "@/lib/churn";
+       4  
+       5 +export const dynamic = "force-dynamic";                        
+       6 +                                                               
+       7  export async function GET() {
+       8 +  const supabase = getSupabase();                              
+       9    const { data, error } = await supabase
+      10      .from("customers")
+      11      .select("*")
+     ...
+      16  }
+      17  
+      18  export async function POST(req: Request) {
+      19 +  const supabase = getSupabase();                              
+      20    const rows: { name: string; phone?: string; last_visit: strin
+          g; favorite_menu?: string }[] =
+      21      await req.json();
+      22  
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 빌드 완료. 에러 없이 모든 라우트가 정상 생성됐습니다. 이제 OneDrive 쪽 파일도
+  최신 버전으로 동기화할게요.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● MVP 개발이 완료됐습니다. 전체 현황을 정리할게요.
+
+  ---
+  완성된 파일 구조
+
+  ~/rebot/                          ← 실행 경로 (WSL 홈)
+  ├── app/
+  │   ├── layout.tsx                ✅ 네비게이션 헤더
+  │   ├── page.tsx                  ✅ 대시보드 (이탈 현황 카드)
+  │   ├── upload/page.tsx           ✅ CSV 업로드
+  │   ├── customers/page.tsx        ✅ 고객 목록 + 필터
+  │   ├── customers/[id]/page.tsx   ✅ 고객 상세 + AI 메시지
+  │   ├── campaign/page.tsx         ✅ SNS 포스팅 초안
+  │   └── api/
+  │       ├── customers/route.ts    ✅ Supabase CRUD
+  │       ├── generate-message/     ✅ Gemini 메시지·쿠폰
+  │       └── generate-post/        ✅ Gemini SNS 포스팅
+  ├── components/                   ✅ 5개 컴포넌트
+  ├── lib/                          ✅ supabase, churn, prompts, utils
+  └── types/index.ts                ✅ 공통 타입
+
+  다음 단계 (실행 전 필수)
+
+  1. Supabase 테이블 생성 — 가이드의 SQL을 Supabase SQL Editor에서 실행
+
+  2. .env.local 환경변수 입력 (~/rebot/.env.local):
+  NEXT_PUBLIC_SUPABASE_URL=https://xxxxx.supabase.co
+  NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJxxxxx
+  GEMINI_API_KEY=AIzaSyxxxxx
+
+  3. 개발 서버 실행:
+  cd ~/rebot && npm run dev
+  브라우저에서 http://localhost:3000 접속
+
+✻ Cogitated for 5m 24s
+
+※ recap: MVP 개발 완료. ~/rebot에서 빌드까지 성공했고, 다음 단계는 .env.local에 Supabase URL/키와 GEMINI_API_KEY를 입력한 뒤 npm run dev로 서버를 실행하는 것입니다. (disable recaps in /config)
+
+❯ api키는 우선 직접 입력해서 저장하는 localstorage 방식으로 할게.               
+
+● localStorage에 저장하고 API 요청에 키를 헤더로 전달하는 방식으로 구현할게요.
+  설정 페이지 추가 + API 라우트에서 헤더로 키를 읽도록 변경합니다.
+
+  lib/settings.ts + apiFetch.ts 생성
+
+● Write(~/rebot/lib/settings.ts)
+  ⎿  Wrote 23 lines to
+     ../../../../../../../../home/kjin6/rebot/lib/settings.ts
+      1 const STORAGE_KEY = "rebot_settings";
+      2 
+      3 export interface Settings {
+      4   supabaseUrl: string;
+      5   supabaseKey: string;
+      6   geminiKey: string;
+      7 }
+      8 
+      9 const EMPTY: Settings = { supabaseUrl: "", supabaseKey: "", gemin
+        iKey: "" };
+     … +14 lines (ctrl+o to expand)
+
+● Background command "Install missing @types packages" failed with exit code 1
+● Background command "Retry shadcn dependency install after permission fix" failed with exit code 217
+
+● Background command "Wait for shadcn packages install result" completed (exit code 0)
+
+● Write(~/rebot/lib/apiFetch.ts)
+  ⎿  Wrote 15 lines to
+     ../../../../../../../../home/kjin6/rebot/lib/apiFetch.ts
+       1 import { getSettings } from "./settings";
+       2 
+       3 export function apiFetch(url: string, options?: RequestInit): Pr
+         omise<Response> {
+       4   const { supabaseUrl, supabaseKey, geminiKey } = getSettings();
+       6     ...options,
+       7     headers: {
+       8       "Content-Type": "application/json",
+       9       "x-supabase-url": supabaseUrl,
+      10       "x-supabase-key": supabaseKey,
+     … +6 lines (ctrl+o to expand)
+
+● 설정 페이지 생성
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(~/rebot/app/settings/page.tsx)
+  ⎿  Wrote 93 lines to
+     ../../../../../../../../home/kjin6/rebot/app/settings/page.tsx
+       1 "use client";
+       2 
+       3 import { useState, useEffect } from "react";
+       4 import { Card, CardContent, CardHeader, CardTitle } from "@/comp
+         onents/ui/card";
+       6 import { Alert, AlertDescription } from "@/components/ui/alert";
+       7 import { getSettings, saveSettings } from "@/lib/settings";
+       8 
+       9 export default function SettingsPage() {
+      10   const [supabaseUrl, setSupabaseUrl] = useState("");
+     … +93 lines (ctrl+o to expand)
+
+● 헤더 네비게이션에 "설정" 추가
+
+● Update(~/rebot/app/layout.tsx)
+  ⎿  File must be read first
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(~/rebot/app/layout.tsx)
+  ⎿  Added 1 line
+      19                <Link href="/customers" className="text-gray-600 
+          hover:text-amber-700">고객</Link>
+      20                <Link href="/upload" className="text-gray-600 hov
+          er:text-amber-700">업로드</Link>
+      21                <Link href="/campaign" className="text-gray-600 h
+          over:text-amber-700">캠페인</Link>
+      22 +              <Link href="/settings" className="text-gray-600 h
+         +over:text-amber-700">설정</Link>                               
+      23              </nav>
+      24            </div>
+      25          </header>
+
+● API 라우트 — 헤더에서 키 읽기
+
+● Write(~/rebot/app/api/customers/route.ts)
+  ⎿  Added 46 lines, removed 33 lines
+       1 -import { NextResponse } from "next/server";                    
+       2 -import { getSupabase } from "@/lib/supabase";                  
+       1 +import { NextRequest, NextResponse } from "next/server";       
+       2 +import { createClient } from "@supabase/supabase-js";          
+       3  import { calcChurnStage } from "@/lib/churn";
+       4  
+       5  export const dynamic = "force-dynamic";
+       6  
+       7 -export async function GET() {                                  
+       8 -  const supabase = getSupabase();                              
+       9 -  const { data, error } = await supabase                       
+      10 -    .from("customers")                                         
+      11 -    .select("*")                                               
+      12 -    .order("last_visit", { ascending: false });                
+      13 -                                                               
+      14 -  if (error) return NextResponse.json({ error: error.message },
+         - { status: 500 });                                             
+      15 -  return NextResponse.json(data);                              
+       7 +function getSupabase(req: NextRequest) {                       
+       8 +  const url = req.headers.get("x-supabase-url") ?? "";         
+       9 +  const key = req.headers.get("x-supabase-key") ?? "";         
+      10 +  if (!url || !key) throw new Error("Supabase 키가 설정되지 않 
+         +았습니다. /settings에서 입력해주세요.");                       
+      11 +  return createClient(url, key);                               
+      12  }
+      13  
+      18 -export async function POST(req: Request) {                     
+      19 -  const supabase = getSupabase();                              
+      20 -  const rows: { name: string; phone?: string; last_visit: strin
+         -g; favorite_menu?: string }[] =                                
+      21 -    await req.json();                                          
+      14 +export async function GET(req: NextRequest) {                  
+      15 +  try {                                                        
+      16 +    const supabase = getSupabase(req);                         
+      17 +    const { data, error } = await supabase                     
+      18 +      .from("customers")                                       
+      19 +      .select("*")                                             
+      20 +      .order("last_visit", { ascending: false });              
+      21  
+      23 -  const STORE_ID = "demo-store";                               
+      22 +    if (error) return NextResponse.json({ error: error.message 
+         +}, { status: 500 });                                           
+      23 +    return NextResponse.json(data);                            
+      24 +  } catch (e) {                                                
+      25 +    return NextResponse.json({ error: (e as Error).message }, {
+         + status: 400 });                                               
+      26 +  }                                                            
+      27 +}                                                              
+      28  
+      25 -  const records = rows.map((r) => {                            
+      26 -    const { stage, daysSinceVisit } = calcChurnStage(r.last_vis
+         -it);                                                           
+      27 -    return {                                                   
+      28 -      store_id: STORE_ID,                                      
+      29 -      name: r.name,                                            
+      30 -      phone: r.phone || null,                                  
+      31 -      last_visit: r.last_visit,                                
+      32 -      favorite_menu: r.favorite_menu || null,                  
+      33 -      churn_stage: stage,                                      
+      34 -      days_since_visit: daysSinceVisit,                        
+      35 -    };                                                         
+      36 -  });                                                          
+      29 +export async function POST(req: NextRequest) {                 
+      30 +  try {                                                        
+      31 +    const supabase = getSupabase(req);                         
+      32 +    const rows: { name: string; phone?: string; last_visit: str
+         +ing; favorite_menu?: string }[] =                              
+      33 +      await req.json();                                        
+      34  
+      38 -  const { error } = await supabase                             
+      39 -    .from("customers")                                         
+      40 -    .upsert(records, { onConflict: "phone" });                 
+      35 +    const records = rows.map((r) => {                          
+      36 +      const { stage, daysSinceVisit } = calcChurnStage(r.last_v
+         +isit);                                                         
+      37 +      return {                                                 
+      38 +        store_id: "demo-store",                                
+      39 +        name: r.name,                                          
+      40 +        phone: r.phone || null,                                
+      41 +        last_visit: r.last_visit,                              
+      42 +        favorite_menu: r.favorite_menu || null,                
+      43 +        churn_stage: stage,                                    
+      44 +        days_since_visit: daysSinceVisit,                      
+      45 +      };                                                       
+      46 +    });                                                        
+      47  
+      42 -  if (error) return NextResponse.json({ error: error.message },
+         - { status: 500 });                                             
+      43 -  return NextResponse.json({ inserted: records.length });      
+      48 +    const { error } = await supabase                           
+      49 +      .from("customers")                                       
+      50 +      .upsert(records, { onConflict: "phone" });               
+      51 +                                                               
+      52 +    if (error) return NextResponse.json({ error: error.message 
+         +}, { status: 500 });                                           
+      53 +    return NextResponse.json({ inserted: records.length });    
+      54 +  } catch (e) {                                                
+      55 +    return NextResponse.json({ error: (e as Error).message }, {
+         + status: 400 });                                               
+      56 +  }                                                            
+      57  }
+
+● Write(~/rebot/app/api/generate-message/route.ts)
+  ⎿  Error writing file
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(~/rebot/app/api/generate-message/route.ts)
+  ⎿  Added 11 lines, removed 5 lines
+       1 -import { NextResponse } from "next/server";                    
+       1 +import { NextRequest, NextResponse } from "next/server";       
+       2  import { GoogleGenerativeAI } from "@google/generative-ai";
+       3  import { buildMessagePrompt } from "@/lib/prompts";
+       4  import type { ChurnStage } from "@/types";
+       5  
+       6 -const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY
+         -!);                                                            
+       6 +export async function POST(req: NextRequest) {                 
+       7 +  const geminiKey = req.headers.get("x-gemini-key") ?? "";     
+       8 +  if (!geminiKey) {                                            
+       9 +    return NextResponse.json(                                  
+      10 +      { error: "Gemini API 키가 설정되지 않았습니다. /settings 
+         +에서 입력해주세요." },                                         
+      11 +      { status: 400 }                                          
+      12 +    );                                                         
+      13 +  }                                                            
+      14  
+       8 -export async function POST(req: Request) {                     
+      15    const { name, favorite_menu, days_since_visit, churn_stage } 
+          = await req.json() as {
+      16      name: string;
+      17      favorite_menu: string | null;
+     ...
+      21  
+      22    const prompt = buildMessagePrompt({ name, favorite_menu, days
+          _since_visit, churn_stage });
+      23  
+      24 +  const genAI = new GoogleGenerativeAI(geminiKey);             
+      25    const model = genAI.getGenerativeModel({ model: "gemini-1.5-f
+          lash" });
+      26    const result = await model.generateContent(prompt);
+      27    const text = result.response.text().trim();
+     ...
+      31      return NextResponse.json({ error: "AI 응답 파싱 실패" }, { 
+          status: 500 });
+      32    }
+      33  
+      27 -  const parsed = JSON.parse(jsonMatch[0]);                     
+      28 -  return NextResponse.json(parsed);                            
+      34 +  return NextResponse.json(JSON.parse(jsonMatch[0]));          
+      35  }
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(~/rebot/app/api/generate-post/route.ts)
+  ⎿  Added 11 lines, removed 5 lines
+       1 -import { NextResponse } from "next/server";                    
+       1 +import { NextRequest, NextResponse } from "next/server";       
+       2  import { GoogleGenerativeAI } from "@google/generative-ai";
+       3  import { buildPostPrompt } from "@/lib/prompts";
+       4  
+       5 -const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY
+         -!);                                                            
+       5 +export async function POST(req: NextRequest) {                 
+       6 +  const geminiKey = req.headers.get("x-gemini-key") ?? "";     
+       7 +  if (!geminiKey) {                                            
+       8 +    return NextResponse.json(                                  
+       9 +      { error: "Gemini API 키가 설정되지 않았습니다. /settings 
+         +에서 입력해주세요." },                                         
+      10 +      { status: 400 }                                          
+      11 +    );                                                         
+      12 +  }                                                            
+      13  
+       7 -export async function POST(req: Request) {                     
+      14    const { watch_count, danger_count, churned_count, month } = a
+          wait req.json() as {
+      15      watch_count: number;
+      16      danger_count: number;
+     ...
+      20  
+      21    const prompt = buildPostPrompt({ watch_count, danger_count, c
+          hurned_count, month });
+      22  
+      23 +  const genAI = new GoogleGenerativeAI(geminiKey);             
+      24    const model = genAI.getGenerativeModel({ model: "gemini-1.5-f
+          lash" });
+      25    const result = await model.generateContent(prompt);
+      26    const text = result.response.text().trim();
+     ...
+      30      return NextResponse.json({ error: "AI 응답 파싱 실패" }, { 
+          status: 500 });
+      31    }
+      32  
+      26 -  const parsed = JSON.parse(jsonMatch[0]);                     
+      27 -  return NextResponse.json(parsed);                            
+      33 +  return NextResponse.json(JSON.parse(jsonMatch[0]));          
+      34  }
+
+● 클라이언트 컴포넌트 — apiFetch로 교체
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(~/rebot/app/page.tsx)
+  ⎿  Added 1 line
+       4  import Link from "next/link";
+       5  import DashboardCards from "@/components/DashboardCards";
+       6  import { Button } from "@/components/ui/button";
+       7 +import { apiFetch } from "@/lib/apiFetch";                     
+       8  import type { Customer } from "@/types";
+       9  
+      10  export default function DashboardPage() {
+
+● Update(~/rebot/app/page.tsx)
+  ⎿  Added 1 line, removed 1 line
+      12    const [loading, setLoading] = useState(true);
+      13  
+      14    useEffect(() => {
+      15 -    fetch("/api/customers")                                    
+      15 +    apiFetch("/api/customers")                                 
+      16        .then((r) => r.json())
+      17        .then((data) => setCustomers(Array.isArray(data) ? data :
+           []))
+      18        .finally(() => setLoading(false));
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(~/rebot/app/customers/page.tsx)
+  ⎿  Added 1 line
+       4  import Link from "next/link";
+       5  import CustomerTable from "@/components/CustomerTable";
+       6  import { Button } from "@/components/ui/button";
+       7 +import { apiFetch } from "@/lib/apiFetch";                     
+       8  import type { Customer } from "@/types";
+       9  
+      10  export default function CustomersPage() {
+
+● Update(~/rebot/app/customers/page.tsx)
+  ⎿  Added 1 line, removed 1 line
+      12    const [loading, setLoading] = useState(true);
+      13  
+      14    useEffect(() => {
+      15 -    fetch("/api/customers")                                    
+      15 +    apiFetch("/api/customers")                                 
+      16        .then((r) => r.json())
+      17        .then((data) => setCustomers(Array.isArray(data) ? data :
+           []))
+      18        .finally(() => setLoading(false));
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(~/rebot/app/customers/[id]/page.tsx)
+  ⎿  Added 1 line
+       6  import { Card, CardContent, CardHeader, CardTitle } from "@/com
+          ponents/ui/card";
+       7  import MessagePreview from "@/components/MessagePreview";
+       8  import { CHURN_LABEL, CHURN_COLOR } from "@/lib/churn";
+       9 +import { apiFetch } from "@/lib/apiFetch";                     
+      10  import type { Customer } from "@/types";
+      11  
+      12  export default function CustomerDetailPage() {
+
+● Update(~/rebot/app/customers/[id]/page.tsx)  ⎿  Added 1 line, removed 1 line
+      15    const [loading, setLoading] = useState(true);
+      16  
+      17    useEffect(() => {
+      18 -    fetch("/api/customers")                                    
+      18 +    apiFetch("/api/customers")                                 
+      19        .then((r) => r.json())
+      20        .then((data: Customer[]) => {
+      21          const found = data.find((c) => c.id === id);
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(~/rebot/app/campaign/page.tsx)
+  ⎿  Added 1 line
+      3  import { useEffect, useState } from "react";
+      4  import { Card, CardContent, CardHeader, CardTitle } from "@/comp
+         onents/ui/card";
+      5  import PostPreview from "@/components/PostPreview";
+      6 +import { apiFetch } from "@/lib/apiFetch";                      
+      7  import type { Customer } from "@/types";
+      8  
+      9  export default function CampaignPage() {
+
+● Update(~/rebot/app/campaign/page.tsx)
+  ⎿  Added 1 line, removed 1 line
+      11    const [loading, setLoading] = useState(true);
+      12  
+      13    useEffect(() => {
+      14 -    fetch("/api/customers")                                    
+      14 +    apiFetch("/api/customers")                                 
+      15        .then((r) => r.json())
+      16        .then((data) => setCustomers(Array.isArray(data) ? data :
+           []))
+      17        .finally(() => setLoading(false));
+
+● 이제 컴포넌트 두 개(CsvUploader, MessagePreview, PostPreview)도 apiFetch로
+  교체할게요.
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(~/rebot/components/CsvUploader.tsx)
+  ⎿  Added 1 line
+       6  import { Button } from "@/components/ui/button";
+       7  import { Alert, AlertDescription } from "@/components/ui/alert"
+          ;
+       8  import { calcChurnStage } from "@/lib/churn";
+       9 +import { apiFetch } from "@/lib/apiFetch";                     
+      10  
+      11  interface CsvRow {
+      12    이름?: string;
+
+● Update(~/rebot/components/CsvUploader.tsx)
+  ⎿  Added 1 line, removed 2 lines
+      57          }
+      58  
+      59          if (valid.length > 0) {
+      60 -          const res = await fetch("/api/customers", {          
+      60 +          const res = await apiFetch("/api/customers", {       
+      61              method: "POST",
+      62 -            headers: { "Content-Type": "application/json" },   
+      62              body: JSON.stringify(valid),
+      63            });
+      64            if (!res.ok) {
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(~/rebot/components/MessagePreview.tsx)
+  ⎿  Added 1 line
+      3  import { useState } from "react";
+      4  import { Button } from "@/components/ui/button";
+      5  import { Card, CardContent, CardHeader, CardTitle } from "@/comp
+         onents/ui/card";
+      6 +import { apiFetch } from "@/lib/apiFetch";                      
+      7  import type { Customer, GeneratedMessage } from "@/types";
+      8  
+      9  interface Props {
+
+● Update(~/rebot/components/MessagePreview.tsx)
+  ⎿  Added 1 line, removed 2 lines
+      20      setLoading(true);
+      21      setError(null);
+      22      try {
+      23 -      const res = await fetch("/api/generate-message", {       
+      23 +      const res = await apiFetch("/api/generate-message", {    
+      24          method: "POST",
+      25 -        headers: { "Content-Type": "application/json" },       
+      25          body: JSON.stringify({
+      26            name: customer.name,
+      27            favorite_menu: customer.favorite_menu,
+
+● Update(~/rebot/components/MessagePreview.tsx)
+  ⎿  Added 4 lines, removed 1 line
+      29            churn_stage: customer.churn_stage,
+      30          }),
+      31        });
+      32 -      if (!res.ok) throw new Error("생성 실패");               
+      32 +      if (!res.ok) {                                           
+      33 +        const data = await res.json();                         
+      34 +        throw new Error(data.error || "생성 실패");            
+      35 +      }                                                        
+      36        const data = await res.json();
+      37        setResult(data);
+      38      } catch (e) {
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(~/rebot/components/PostPreview.tsx)
+  ⎿  Added 1 line
+       4  import { Button } from "@/components/ui/button";
+       5  import { Card, CardContent } from "@/components/ui/card";
+       6  import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/com
+          ponents/ui/tabs";
+       7 +import { apiFetch } from "@/lib/apiFetch";                     
+       8  import type { GeneratedPost } from "@/types";
+       9  
+      10  interface Props {
+
+● Update(~/rebot/components/PostPreview.tsx)
+  ⎿  Added 1 line, removed 2 lines
+      23      setLoading(true);
+      24      setError(null);
+      25      try {
+      26 -      const res = await fetch("/api/generate-post", {          
+      26 +      const res = await apiFetch("/api/generate-post", {       
+      27          method: "POST",
+      28 -        headers: { "Content-Type": "application/json" },       
+      28          body: JSON.stringify({
+      29            watch_count: watchCount,
+      30            danger_count: dangerCount,
+
+● Update(~/rebot/components/PostPreview.tsx)
+  ⎿  Added 4 lines, removed 1 line
+      32            month: new Date().getMonth() + 1,
+      33          }),
+      34        });
+      35 -      if (!res.ok) throw new Error("생성 실패");               
+      35 +      if (!res.ok) {                                           
+      36 +        const data = await res.json();                         
+      37 +        throw new Error(data.error || "생성 실패");            
+      38 +      }                                                        
+      39        const data = await res.json();
+      40        setResult(data);
+      41      } catch (e) {
+
+● 최종 빌드 확인
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 빌드 완료, 에러 없음. /settings 라우트도 정상 추가됐습니다.
+
+  ---
+  변경 내용 요약:
+
+  ┌───────────────────────────────────┬──────────────────────────────────────┐
+  │               파일                │                 변경                 │
+  ├───────────────────────────────────┼──────────────────────────────────────┤
+  │ lib/settings.ts (신규)            │ localStorage 읽기/쓰기 헬퍼          │
+  ├───────────────────────────────────┼──────────────────────────────────────┤
+  │ lib/apiFetch.ts (신규)            │ localStorage에서 키 읽어 헤더에 자동 │
+  │                                   │  추가                                │
+  ├───────────────────────────────────┼──────────────────────────────────────┤
+  │ app/settings/page.tsx (신규)      │ Supabase URL/Key, Gemini Key 입력 폼 │
+  ├───────────────────────────────────┼──────────────────────────────────────┤
+  │ app/layout.tsx                    │ 네비게이션에 "설정" 링크 추가        │
+  ├───────────────────────────────────┼──────────────────────────────────────┤
+  │ app/api/customers/route.ts        │ x-supabase-url, x-supabase-key       │
+  │                                   │ 헤더에서 읽도록 변경                 │
+  ├───────────────────────────────────┼──────────────────────────────────────┤
+  │ app/api/generate-message/route.ts │ x-gemini-key 헤더에서 읽도록 변경    │
+  ├───────────────────────────────────┼──────────────────────────────────────┤
+  │ app/api/generate-post/route.ts    │ x-gemini-key 헤더에서 읽도록 변경    │
+  ├───────────────────────────────────┼──────────────────────────────────────┤
+  │ 모든 클라이언트 컴포넌트          │ fetch → apiFetch 교체                │
+  └───────────────────────────────────┴──────────────────────────────────────┘
+
+  실행 방법:
+  cd ~/rebot && npm run dev
+  → http://localhost:3000/settings 에서 API 키 입력 후 사용
+
+✻ Sautéed for 5m 33s
+
+※ recap: MVP 개발 완료. ~/rebot에서 빌드 통과했고, localStorage 기반 설정 페이지(/settings)도 추가됐다. 다음은 npm run dev 실행 후 /settings에서 API 키를 입력해서 동작을 확인하면 된다. (disable recaps in /config)
+
+❯ ignore 파일 만들어줘.                                                         
+
+● Write(~/rebot/.gitignore)
+  ⎿  Error writing file
+
+  Read 1 file (ctrl+o to expand)
+
+● create-next-app이 이미 만들어둔 파일이 있습니다. .env.local은 .env* 패턴으로
+  이미 포함되어 있어 별도 수정 없이 충분합니다. 이미 필요한 항목이 모두
+  들어있어요.
+
+✻ Brewed for 26s
+
+※ recap: MVP 앱 개발 완료. ~/rebot에서 npm run dev로 서버 실행 후 localhost:3000/settings에서 Supabase와 Gemini API 키를 입력하면 바로 사용 가능.
